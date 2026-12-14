@@ -1,15 +1,15 @@
-CREATE PROCEDURE sp_Trancy_ID_ProfitAndLossReportPeriodAnalysis
-  @Period int,   
-  @CompanyPK uniqueidentifier,  
-  @DepartmentList varchar(8000),  
-  @BranchList varchar(8000),  
-  @InclZeroBal char(1),  
-  @SummaryType char(20),  
-  @IncludeBudget char(1),  
-  @ReportType char(20),  
-  @TransactionCategory varchar(100),  
-  @BranchManagementCode varchar(3) = NULL,
-  @AdditionalDissection varchar(10) = ''  
+ALTER PROCEDURE sp_Trancy_ID_ProfitAndLossReportPeriodAnalysis
+    @Period int,   
+    @CompanyPK uniqueidentifier,  
+    @DepartmentList varchar(8000),  
+    @BranchList varchar(8000),  
+    @InclZeroBal char(1),  
+    @SummaryType char(20),   
+    @IncludeBudget char(1),  
+    @ReportType char(20),  
+    @TransactionCategory varchar(100),  
+    @BranchManagementCode varchar(3) = NULL,
+    @AdditionalDissection varchar(10) = ''  
    
 AS  
   
@@ -676,7 +676,9 @@ VALUES
     ('1651.20.20', '1665.00.00'),
     ('1651.20.10', '1665.00.00'),
     ('1650.20.20', '1665.00.00'),
-    ('1650.20.10', '1665.00.00');
+    ('1650.20.10', '1665.00.00'),
+    ('1666.20.10', '1665.00.00'),
+    ('1667.20.10', '1665.00.00');
 
 -- Use one common sequence block for all six groups, while retaining the
 -- requested group order: Revenue EXP, Cost EXP, Revenue IMP, Cost IMP,
@@ -684,7 +686,49 @@ VALUES
 SELECT @RevenueCostGroupPrintSequence = MIN(PrintSequence)
 FROM #PLPERIODS
 WHERE AccountNumber IN ('1631.00.00', '1632.00.00', '1648.00.00', '1649.00.00', '1664.00.00', '1665.00.00')
-   OR AccountNumber IN (SELECT DetailAccount FROM #RevenueCostAccountMapping);
+   OR AccountNumber IN (SELECT DetailAccount FROM #RevenueCostAccountMapping)
+   OR AccountNumber IN
+   (
+		'1010.10.10',
+			'1010.10.20',
+			'1020.10.10',
+			'1020.10.20',
+			'1030.10.10',
+			'1030.10.20',
+			'1040.10.10',
+			'1040.10.20',
+			'1050.10.10',
+			'1050.10.20',
+			'1060.10.10',
+			'1060.10.20',
+			'1070.10.10',
+			'1070.10.20',
+			'1080.10.10',
+			'1080.10.20',
+			'1090.10.10',
+			'1090.10.20',
+			'1110.10.10',
+			'1110.10.20',
+			'1010.20.10',
+			'1010.20.20',
+			'1030.20.10',
+			'1030.20.20',
+			'1040.20.10',
+			'1040.20.20',
+			'1050.20.10',
+			'1050.20.20',
+			'1060.20.10',
+			'1060.20.20',
+			'1070.20.10',
+			'1070.20.20',
+			'1080.20.10',
+			'1080.20.20',
+			'1090.20.10',
+			'1090.20.20',
+			'1110.20.10',
+			'1110.20.20',
+			'1320.20.00'
+   );
 
 -- Reset all rows to their normal sequence before applying the custom groups.
 UPDATE #PLPERIODS
@@ -692,6 +736,69 @@ SET AccountNumberForSequence =
     REPLICATE('0', 3 - LEN(PrintSequence))
     + CAST(PrintSequence AS NVARCHAR(3))
     + AccountNumber;
+
+-- Place PROFIT AND LOSS ACCOUNT above the 39 custom Revenue / Cost accounts.
+UPDATE PLTop
+SET AccountNumberForSequence =
+    REPLICATE('0', 3 - LEN(@RevenueCostGroupPrintSequence))
+    + CAST(@RevenueCostGroupPrintSequence AS NVARCHAR(3))
+    + '00000' + PLTop.AccountNumber
+FROM #PLPERIODS AS PLTop
+WHERE UPPER(LTRIM(RTRIM(PLTop.AccountName))) = 'PROFIT AND LOSS ACCOUNT';
+
+-- Additional Revenue / Cost accounts: displayed before Revenue EXP.
+UPDATE TopPL
+SET AccountNumberForSequence =
+    REPLICATE('0', 3 - LEN(@RevenueCostGroupPrintSequence))
+    + CAST(@RevenueCostGroupPrintSequence AS NVARCHAR(3))
+    + '00'
+    + RIGHT('000' + CAST(TopAccounts.DisplaySequence AS VARCHAR(3)), 3)
+    + TopPL.AccountNumber
+FROM #PLPERIODS AS TopPL
+INNER JOIN
+(
+    VALUES
+			('1010.10.10', 1),
+			('1010.10.20', 2),
+			('1020.10.10', 3),
+			('1020.10.20', 4),
+			('1030.10.10', 5),
+			('1030.10.20', 6),
+			('1040.10.10', 7),
+			('1040.10.20', 8),
+			('1050.10.10', 9),
+			('1050.10.20', 10),
+			('1060.10.10', 11),
+			('1060.10.20', 12),
+			('1070.10.10', 13),
+			('1070.10.20', 14),
+			('1080.10.10', 15),
+			('1080.10.20', 16),
+			('1090.10.10', 17),
+			('1090.10.20', 18),
+			('1110.10.10', 19),
+			('1110.10.20', 20),
+			('1010.20.10', 21),
+			('1010.20.20', 22),
+			('1030.20.10', 23),
+			('1030.20.20', 24),
+			('1040.20.10', 25),
+			('1040.20.20', 26),
+			('1050.20.10', 27),
+			('1050.20.20', 28),
+			('1060.20.10', 29),
+			('1060.20.20', 30),
+			('1070.20.10', 31),
+			('1070.20.20', 32),
+			('1080.20.10', 33),
+			('1080.20.20', 34),
+			('1090.20.10', 35),
+			('1090.20.20', 36),
+			('1110.20.10', 37),
+			('1110.20.20', 38),
+			('1320.20.00', 39)
+) AS TopAccounts(AccountNumber, DisplaySequence)
+    ON TopAccounts.AccountNumber = TopPL.AccountNumber;
 
 -- Detail rows: common sequence + group rank + detail rank + account number.
 UPDATE DetailPL
